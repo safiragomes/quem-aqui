@@ -1998,18 +1998,22 @@ body.sleep{background-color:#080b33;background-image:none}
     if(myAns.sid!==st.sid){var old=V[stopDocId(st.sid)];myAns={sid:st.sid,a:(old&&Array.isArray(old.a))?old.a.slice():[]}}
     var locked=st.phase==='reveal'||(st.phase==='stopped'&&Date.now()>st.until+300);
     var card=pcard('Letra '+st.letter,locked?'Tempo esgotado. Veja as respostas na TV.':'Escreva uma resposta com a letra '+st.letter+' em cada campo.');
+    /* STOP só libera com todas as categorias preenchidas */
+    var stopBt=null,missing=function(){return st.cats.filter(function(c,i){return !String(myAns.a[i]||'').trim()}).length};
+    var stopUpd=function(){if(!stopBt)return;var m=missing();stopBt.disabled=m>0;stopBt.textContent=m?('Preencha tudo para dar STOP (falta'+(m===1?' 1':'m '+m)+')'):'STOP!'};
     st.cats.forEach(function(cat,i){
-      var inp=h('input',{type:'text',class:'stin',maxlength:'40',autocomplete:'off',autocapitalize:'words','aria-label':cat});
+      var inp=h('input',{type:'text',class:'stin',maxlength:'40',autocomplete:'off',autocapitalize:'none',autocorrect:'off',spellcheck:'false','aria-label':cat});
       inp.value=myAns.a[i]||'';
       if(locked)inp.disabled=true;
-      inp.addEventListener('input',function(){myAns.a[i]=inp.value;saveAns(st.sid)});
+      inp.addEventListener('input',function(){myAns.a[i]=inp.value;saveAns(st.sid);stopUpd()});
       inp.addEventListener('blur',function(){saveAns(st.sid,true)});
       card.append(h('label',{class:'stl'},h('span',{},cat),inp));
     });
     root.append(card);
     if(st.phase==='writing'){
       var b=h('button',{type:'button',class:'btn go big pbig'},'STOP!');
-      b.addEventListener('click',function(){saveAns(st.sid,true);vote('x_'+st.sid+'_'+meIdx,{k:'stc',c:st.sid,v:meIdx});b.disabled=true;b.textContent='Stop! Termine de escrever'});
+      b.addEventListener('click',function(){if(missing())return;stopBt=null;saveAns(st.sid,true);vote('x_'+st.sid+'_'+meIdx,{k:'stc',c:st.sid,v:meIdx});b.disabled=true;b.textContent='Stop! Termine de escrever'});
+      stopBt=b;stopUpd();
       root.append(b);
     }else if(st.phase==='stopped'&&!locked)root.append(h('div',{class:'pclock','data-u':String(st.until)},fmtT(st.until-Date.now())));
   }
