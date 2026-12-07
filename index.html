@@ -1800,7 +1800,7 @@ body.sleep{background-color:#080b33;background-image:none}
       if(hiCount()<n)btns.push(['Testar com bots',cdStartBots,false,1]);
     }else if(sub==='reveal'){
       pill='Papéis sorteados';title='Veja seu papel no celular';
-      text='Segure o botão para ver e solte para esconder. Não mostre a tela para ninguém.';
+      text='Toque no botão para ver e toque de novo para esconder. Não mostre a tela para ninguém.';
     }else if(actorOf(sub)){
       pill='Noite '+cd.night;title='A cidade dorme';
       text='Todo mundo de olhos fechados. Quem for chamado escolhe em silêncio no celular.';
@@ -1881,12 +1881,10 @@ body.sleep{background-color:#080b33;background-image:none}
       var mates=[];rs.forEach(function(r,i){if(r==='lobo'&&i!==meIdx)mates.push(P[i].name)});
       secret.append(h('p',{},mates.length?('Parceiros: '+mates.join(', ')):'Você é o único lobisomem.'));
     }
-    var btn=h('button',{type:'button',class:'hold'},'Segure para ver seu papel');
-    function on(e){e.preventDefault();holding=true;secret.hidden=false;btn.textContent='Solte para esconder'}
-    function off(){if(!holding)return;holding=false;secret.hidden=true;btn.textContent='Segure para ver seu papel';if(dirty){dirty=false;renderPlayer()}}
-    btn.addEventListener('pointerdown',on);
-    ['pointerup','pointerleave','pointercancel'].forEach(function(ev){btn.addEventListener(ev,off)});
-    btn.addEventListener('contextmenu',function(e){e.preventDefault()});
+    var btn=h('button',{type:'button',class:'hold'},'Toque para ver seu papel');
+    function on(){holding=true;secret.hidden=false;btn.textContent='Toque para esconder'}
+    function off(){if(!holding)return;holding=false;secret.hidden=true;btn.textContent='Toque para ver seu papel';if(dirty){dirty=false;renderPlayer()}}
+    btn.addEventListener('click',function(){if(holding)off();else on()});
     card.append(h('h2',{},'Seu papel é secreto'),secret,btn);
     return card;
   }
