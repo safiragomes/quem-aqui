@@ -499,7 +499,7 @@ body.sleep{background-color:#080b33;background-image:none}
   <section id="s-cd" hidden>
     <div class="card" id="cdOff" hidden>
       <h2 class="disp" style="font-size:34px;margin-bottom:8px">Cidade Dorme precisa dos celulares</h2>
-      <p style="font-weight:600">Este jogo usa o celular de cada pessoa. Abra o artefato logado na sua conta Claude e compartilhe o link com a turma como Contribuidor ou com a organização.</p>
+      <p style="font-weight:600">Este jogo usa o celular de cada pessoa e precisa da conexão com o Supabase. Confira a URL e a chave no config.js e recarregue a página.</p>
     </div>
     <div class="who-grid" id="cdGame">
       <div class="left">
@@ -1523,7 +1523,7 @@ body.sleep{background-color:#080b33;background-image:none}
     return r;
   }
   var wq=Promise.resolve();
-  function wr(path,data){if(!db)return;wq=wq.then(function(){return db.doc(path).set(data)}).catch(function(){if(!noWrite){noWrite=true;if(!isHost)renderPlayer();else toast('Uma gravação foi recusada. Confira o seu acesso ao artefato.')}})}
+  function wr(path,data){if(!db)return;wq=wq.then(function(){return db.doc(path).set(data).then(function(){if(noWrite){noWrite=false;if(!isHost)renderPlayer()}})}).catch(function(){if(!noWrite){noWrite=true;if(!isHost)renderPlayer();else toast('Uma gravação foi recusada. Confira a internet e a conexão com o Supabase.')}})}
   function emitState(){if(room&&isHost){try{room.emit('state',JSON.parse(JSON.stringify(live))).catch(function(){})}catch(e){}}}
   function pushLive(patch){Object.assign(live,patch);live.ts=Date.now();wr('state/main',JSON.parse(JSON.stringify(live)));emitState()}
   function mergeV(id,d){var o=V[id];if(!o||(d.ts||0)>=(o.ts||0)){if(!o||(d.ts||0)>(o.ts||0))d.rx=Date.now();else d.rx=o.rx||Date.now();V[id]=d;return true}return false}
@@ -1662,7 +1662,7 @@ body.sleep{background-color:#080b33;background-image:none}
     var show=!!cd&&cd.until&&{reveal:1,day:1,morning:1,dayres:1}[cd.sub];
     el.hidden=!show;if(show)el.textContent=fmtT(cd.until-Date.now());
   }
-  /* host: cidade dorme (o artefato conduz tudo sozinho) */
+  /* host: cidade dorme (o painel conduz tudo sozinho) */
   var DUR={reveal:30,n_lobo:30,n_anjo:20,n_detetive:20,morning:12,day:60,dayres:10};
   var tickIv=0,votesReady=false;
   function joined(){
@@ -1896,10 +1896,10 @@ body.sleep{background-color:#080b33;background-image:none}
     forceRender=false;
     var root=$('#playerApp');root.textContent='';
     document.body.classList.remove('sleep');
-    if(!liveOK){root.append(pcard('Entre para jogar','Abra o link logado na sua conta Claude para participar.'));return}
+    if(!liveOK){root.append(pcard('Sem conexão com o jogo','Não foi possível conectar. Confira a internet e recarregue a página.'));return}
     if(!live.cast.length){root.append(pcard('Quase lá','Aguardando o anfitrião abrir o jogo na TV.'));return}
     findMe();
-    if(noWrite)root.append(pcard('Sem permissão para jogar','Seu acesso é só de leitura, então o seu toque não chega na TV. Abra o link logado na conta da organização ou peça ao anfitrião para convidar você como Contribuidor.'));
+    if(noWrite)root.append(pcard('Sem conexão com o jogo','O seu último toque não chegou na TV. Confira a internet. Este aviso some quando a conexão voltar.'));
     var P=pPeople();
     if(meIdx<0){
       root.append(pcard('Quem é você?','Toque no seu personagem para entrar.'));
@@ -2135,7 +2135,6 @@ body.sleep{background-color:#080b33;background-image:none}
   function initPlayer(){
     renderPlayer();
     if(!liveOK)return;
-    Promise.resolve(usr&&usr.can?usr.can('data.write'):null).then(function(v){if(v===false){noWrite=true;renderPlayer()}}).catch(function(){});
     var tm=setTimeout(function(){},10000);
     db.doc('state/main').onSnapshot(function(s){
       clearTimeout(tm);
