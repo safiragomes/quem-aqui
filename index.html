@@ -602,6 +602,8 @@ body.sleep{background-color:#080b33;background-image:none}
     subs.pg.push(cb);
   }
   var db={
+    /* apaga todas as linhas da tabela kv (início de jogo novo) */
+    clear:function(){return sb.from('kv').delete().neq('id','').then(function(r){if(r.error)throw r.error})},
     doc:function(path){
       return {
         get:function(){return sb.from('kv').select('id,data').eq('id',path).maybeSingle().then(function(r){if(r.error)throw r.error;return docSnap(r.data)})},
@@ -966,7 +968,7 @@ body.sleep{background-color:#080b33;background-image:none}
       if(b.getAttribute('data-step')===step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
     });
     if(liveOK&&step!=='prep')syncCast();
-    if(liveOK&&isHost){if(step==='chal'){setTimeout(pushChal,0)}else if(step==='end')pushLive({phase:'end'});else if(live.phase==='chal'||live.phase==='end')pushLive({phase:'idle'});if(step==='cd'&&live.cd&&live.phase!=='cd')pushLive({phase:'cd'})}
+    if(liveOK&&isHost){if(step==='chal'){setTimeout(pushChal,0)}else if(step==='end')pushLive({phase:'end'});else if(live.phase==='chal'||live.phase==='end')pushLive({phase:'idle'});if(step==='cd'&&live.phase!=='cd')pushLive({phase:'cd'});if(step==='who'&&live.phase!=='who')pushLive({phase:'who'})}
     if(step==='who')renderWho();
     if(step==='cd')renderCD();
     if(step==='chal')renderChal();
@@ -1019,7 +1021,14 @@ body.sleep{background-color:#080b33;background-image:none}
       state.squads.forEach(function(s,i){s.members='';$('#sqm'+i).value='';$('#sqm'+i).dispatchEvent(new Event('input'))});
       state.rounds=[];resetRound();state.example=false;$('#example').hidden=true;save();
     });
-    $('#goWho').addEventListener('click',function(){show('who')});
+    $('#goWho').addEventListener('click',function(){
+      /* jogo novo: limpa a tabela antes de qualquer gravação nova */
+      if(liveOK&&isHost&&db.clear){
+        wq=wq.then(function(){return db.clear()}).then(function(){V={};refresh();toast('Tabela limpa. Jogo novo!')},function(){toast('Não foi possível limpar a tabela.')});
+        live.cd=null;live.who={open:false};live.chal=null;live.phase='idle';pushLive({});
+      }
+      show('who');
+    });
     renderCast();
   }
   function renderCast(){
@@ -1945,7 +1954,8 @@ body.sleep{background-color:#080b33;background-image:none}
           }
           root.append(wc);
         }else root.append(pcard('Votação encerrada','Aguardando '+((w.win||[]).map(function(i){return P[i]?P[i].name:''}).join(' e '))+' confirmar o título.'));
-      }else root.append(pcard(w.res?(w.t||'Resultado'):'Votação encerrada',w.res?(w.res.join(' e ')+(w.verdict==='ok'?'. Confere!':(w.verdict==='no'?'. Nada a ver!':''))):'Olhe a TV.'));
+      }else if(!w.rid&&!w.res)root.append(pcard('Mais cara de','Aguarde a próxima pergunta. Ela aparece aqui quando o painel sortear.'));
+      else root.append(pcard(w.res?(w.t||'Resultado'):'Votação encerrada',w.res?(w.res.join(' e ')+(w.verdict==='ok'?'. Confere!':(w.verdict==='no'?'. Nada a ver!':''))):'Olhe a TV.'));
     }else if(view==='cd'&&live.phase==='cd')playerCD(root,P);
     else if(view==='chal'&&live.phase==='chal')playerChal(root,P);
     else if(view){

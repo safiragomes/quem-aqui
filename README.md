@@ -12,7 +12,8 @@ Passos:
 4. Settings > Pages: Deploy from a branch, main, pasta /(root).
 5. Painel na TV: https://SEU-USUARIO.github.io/SEU-REPO/#apresentar
 6. Jogadores: https://SEU-USUARIO.github.io/SEU-REPO/ no celular.
-7. Antes de cada jogo novo: no SQL Editor, delete from public.kv;
+7. Jogo novo: no painel, em Preparar, o botão "Começar o jogo" limpa a tabela sozinho.
+   Para limpar à mão: no SQL Editor, delete from public.kv;
 
 Observações:
 - Só quem abre com #apresentar controla o jogo.
